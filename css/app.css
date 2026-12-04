@@ -147,3 +147,14 @@ input[type=color]{height:48px;padding:4px}
 .qvf button{flex:1;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #3a3a3e;background:#222327;color:#f2f2f2;border-radius:12px;font-weight:600;font-size:14px}
 .toast{z-index:50}
 .at:not(.k-img) img{object-position:top}
+/* Vista rápida de Office: documento como página, hoja como tabla con pestañas, diapositivas como tarjetas */
+.qvn{max-width:760px;width:100%;margin:0;font-size:12.5px;color:#bdbdbd;text-align:center}
+.qdoc{width:100%;max-width:760px;flex:none;background:#fff;color:#1f2937;border-radius:6px;padding:22px 20px;font:15px/1.55 Georgia,"Times New Roman",serif;overflow-wrap:anywhere;white-space:pre-wrap}
+.qdoc h3{font:700 18px/1.3 system-ui,sans-serif;margin:14px 0 6px;white-space:normal}.qdoc p{margin:0 0 8px}.qdoc ul{margin:0 0 8px;padding-left:22px;white-space:normal}
+.qtabs{display:flex;gap:6px;width:100%;max-width:900px;overflow-x:auto;flex:none}.qtabs button{flex:none;min-height:40px;padding:0 12px;border:1px solid #3a3a3e;background:#222327;color:#f2f2f2;border-radius:10px;font-size:13px;font-weight:600}
+.qtabs button[aria-pressed=true]{background:#16a34a;border-color:#16a34a}
+.qsheet{width:100%;max-width:900px;overflow:auto;flex:none;background:#fff;border-radius:6px}.qsheet table{border-collapse:collapse;font:13px system-ui,sans-serif;color:#111827}
+.qsheet th,.qsheet td{border:1px solid #d1d5db;padding:4px 8px;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}.qsheet th{background:#f3f4f6;color:#6b7280;font-weight:600;position:sticky;left:0}
+.qslide{width:100%;max-width:760px;flex:none;aspect-ratio:16/9;background:#fff;color:#1f2937;border-radius:6px;border-left:6px solid #ea580c;padding:14px 18px}
+.qslide small{display:block;color:#9ca3af;font-size:11.5px;margin-bottom:4px}.qslide h3{margin:0 0 8px;font-size:19px}.qslide p{margin:0 0 4px;font-size:14px}
+.at.k-ppt img{object-fit:contain;background:#fff7ed}

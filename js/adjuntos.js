@@ -25,8 +25,9 @@ async function pdfPage(doc,n,w,cv,ok=()=>true){const p=await doc.getPage(n);if(!
 // null = no se pudo cargar pdf.js (p. ej. sin internet la primera vez): no se guarda el intento, se reintenta después
 async function pdfThumb(b){let doc;try{await pdfjs()}catch(e){return null}try{doc=await pdfOpen(b);const p=await doc.getPage(1),v=p.getViewport({scale:1}),c=document.createElement('canvas');await pdfPage(doc,1,320*Math.min(1,v.width/v.height),c);
  return await new Promise(r=>c.toBlob(r,'image/jpeg',.7))||false}catch(e){return false}finally{doc&&doc.destroy()}}
-// TV = versión de las miniaturas: los archivos con un intento más viejo (p. ej. PDF subidos en la v2.6.0) se reintentan una vez
-const TV=2,canThumb=f=>['img','pdf'].includes(kind(f)[0]),thumbFor=f=>kind(f)[0]=='pdf'?pdfThumb(f.blob||f):kind(f)[0]=='img'?mkThumb(f.blob||f):Promise.resolve(false);
+// TV = versión de las miniaturas: los archivos con un intento más viejo se reintentan una vez (3 desde la v2.8.0, por Office)
+const TV=3,isOff=f=>!!offType(f)&&!['img','pdf'].includes(kind(f)[0]),canThumb=f=>['img','pdf'].includes(kind(f)[0])||isOff(f),
+thumbFor=f=>kind(f)[0]=='pdf'?pdfThumb(f.blob||f):kind(f)[0]=='img'?mkThumb(f.blob||f):offType(f)?offThumb({name:f.name,type:f.type,blob:f.blob||f}):Promise.resolve(false);
 const tileIn=(f,k,t)=>t?`<img alt="" src="${aURL(t)}">${k[0]!='img'?`<i class=kb>${esc(k[1])}</i>`:''}`:`${I(k[0]=='img'?'image':'file')}<b>${esc(k[1])}</b>`;
 let aURLs=[],aGen=0;const aURL=b=>{const u=URL.createObjectURL(b);aURLs.push(u);return u},relAdj=()=>{aURLs.forEach(u=>URL.revokeObjectURL(u));aURLs=[];aGen++};
 async function adj(){const my=++aGen,s=S.sessions.find(x=>x.id==cur),c=S.courses.find(x=>x.id==s.course_id),l=(await fOf(s.id)).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.at||0)-(b.at||0));
@@ -35,9 +36,11 @@ async function adj(){const my=++aGen,s=S.sessions.find(x=>x.id==cur),c=S.courses
  (l.length?`<div class=agrid>`+l.map(f=>{const k=kind(f);return`<div class=af><button class="at k-${k[0]}" data-f="${f.id}" onclick="qv('${f.id}')" aria-label="Ver ${esc(f.name)}">${tileIn(f,k,f.thumb)}</button>
  <div class=ai><b class=an>${esc(f.name)}</b>${f.desc?`<span class=ad>${esc(f.desc)}</span>`:''}<small>${fsz(f.size)}${f.date?' · '+fmt(f.date):''}</small></div>
  <div class=ab><button class=ic onclick="editF('${f.id}')" aria-label="Renombrar o describir ${esc(f.name)}">${I('pencil','xs')}</button><button class=ic onclick="saveF('${f.id}')" aria-label="Guardar en el celular">${I('download','xs')}</button><button class=ic onclick="delF('${f.id}')" aria-label="Eliminar">${I('trash','xs')}</button></div></div>`}).join('')+`</div>`:`<div class="card note">${I('clip')}<div><b>Aún no hay archivos</b><span class=mu>Agrega fotos, PDF o documentos de esta clase.</span></div></div>`);
- // Fotos y PDF sin miniatura (adjuntados antes): se crea ahora. Se para si la vista cambió o se volvió a dibujar,
+ // Archivos sin miniatura (adjuntados antes): se crea ahora. Se para si la vista cambió o se volvió a dibujar,
  // y se relee el registro antes de guardar para no resucitar un archivo borrado ni pisar un nombre recién editado.
- for(const f of l)if(!f.thumb&&(f.tv||0)<TV&&canThumb(f)){const t=await thumbFor(f);if(my!=aGen)return;if(t===null)continue;
+ // Los de Office se marcan como intentados ANTES de leerlos: si uno dañado cuelga la app, no se reintenta en cada apertura.
+ for(const f of l)if(!f.thumb&&(f.tv||0)<TV&&canThumb(f)){if(isOff(f)){const g0=await fOne(f.id).catch(()=>null);if(!g0||my!=aGen)continue;g0.tv=TV;g0.thumb=false;await fPut(g0).catch(()=>{})}
+  const t=await thumbFor(f);if(my!=aGen)return;if(t===null)continue;
   const g=await fOne(f.id).catch(()=>null);if(!g||my!=aGen)continue;g.thumb=t;g.tv=TV;await fPut(g).catch(()=>{});if(my!=aGen)return;
   const b=$(`.af .at[data-f="${f.id}"]`);if(b&&t)b.innerHTML=tileIn(g,kind(g),t)}}
 // Renombrar (la extensión se conserva para que el celular sepa con qué abrirlo) y una descripción corta
@@ -45,7 +48,9 @@ async function editF(id){const f=await fOne(id);if(!f)return;const e=ext(f.name)
  const v=await sheet(`<h3>Archivo</h3><label>Nombre${e?` <span class=mu>(${esc(e)})</span>`:''}<input value="${esc(base)}" maxlength=80></label><label>Descripción (opcional)<input value="${esc(f.desc||'')}" maxlength=120 placeholder="Ej.: diapositivas del parcial"></label><button class=btn data-v=val>Guardar</button><button class=btn2 data-v=0>Cancelar</button>`);
  if(!Array.isArray(v))return;const g=await fOne(id);if(!g)return toast('Ese archivo ya no existe',null,'err');
  const n=v[0].trim().replace(/[\\\/:*?"<>|]/g,'')||base||'archivo';g.name=n+e;g.desc=v[1].trim()||undefined;await fPut(g);if(V=='adj')adj();toast('Cambios guardados')}
-async function addF(fs){const sid=cur;let n=0;for(let f of fs){f=await comp(f);if(f.size>25*1048576){toast(f.name+' pesa más de 25 MB y no se agregó.',null,'err');continue}try{const t=await thumbFor(f);await fPut({id:crypto.randomUUID(),session_id:sid,name:f.name,type:f.type,size:f.size,blob:f,date:today(),at:Date.now(),thumb:t,tv:t===null?0:TV});n++}catch(e){toast('No se pudo guardar '+f.name+' (¿falta espacio?)',null,'err')}}
+async function addF(fs){const sid=cur;let n=0;for(let f of fs){f=await comp(f);if(f.size>25*1048576){toast(f.name+' pesa más de 25 MB y no se agregó.',null,'err');continue}try{const id=crypto.randomUUID(),off=isOff(f);let t=off?false:await thumbFor(f);await fPut({id,session_id:sid,name:f.name,type:f.type,size:f.size,blob:f,date:today(),at:Date.now(),thumb:t,tv:t===null?0:TV});n++;
+  // Office: primero se guarda el archivo y después se lee para la miniatura (si el archivo cuelga la lectura, ya quedó guardado y marcado)
+  if(off){t=await thumbFor(f);const g=await fOne(id);if(g&&t){g.thumb=t;await fPut(g)}}}catch(e){toast('No se pudo guardar '+f.name+' (¿falta espacio?)',null,'err')}}
  navigator.storage&&navigator.storage.persist&&navigator.storage.persist();if(V=='adj'&&cur==sid)adj();if(n)toast(n==1?'Archivo agregado':n+' archivos agregados')}
 // Solo fotos y PDF se abren dentro de la app; el resto (p. ej. .html) se descarga para que no ejecute código aquí
 async function openF(id){const f=await fOne(id);if(!f)return toast('Ese archivo ya no existe',null,'err');if(!/^(image\/(png|jpeg|webp|gif)|application\/pdf)$/.test(f.type))return saveF(id);const u=URL.createObjectURL(f.blob);window.open(u,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(u),6e4)}
@@ -64,7 +69,11 @@ async function qv(id){if(qvState||qvBusy)return;qvBusy=true;let f;try{f=await fO
  document.body.append(o);[$('#m'),$('#tb')].forEach(e=>e.inert=true);history.pushState({qv:1},'');const st=qvState={id,o,urls:[],doc:null,obs:null};onBack=()=>qvClose(true);o.addEventListener('keydown',e=>{if(e.key=='Escape'){e.preventDefault();qvClose()}});o.querySelector('.ic').focus();
  const b=$('#qvb'),msg=t=>{b.innerHTML=`<div class=qvm><div class="at k-${k[0]}">${I(k[0]=='img'?'image':'file')}<b>${esc(k[1])}</b></div><p>${t}</p><small>${fsz(f.size)}${f.date?' · '+fmt(f.date):''}${f.desc?'<br>'+esc(f.desc):''}</small></div>`};
  if(k[0]=='img'&&inApp){const im=new Image();im.alt=f.desc||f.name;im.onerror=()=>msg('No se pudo mostrar esta foto.');const u=URL.createObjectURL(f.blob);st.urls.push(u);im.src=u;b.append(im);return}
- if(k[0]!='pdf')return msg(k[0]=='img'?'Este formato de foto no se puede mostrar aquí. Usa “Guardar” para abrirla con otra app.':'La vista previa de este tipo de archivo llega en una próxima versión. Usa “Guardar” para abrirlo con otra app.');
+ // Word, Excel, PowerPoint, OpenDocument, TXT y CSV: su texto, tablas o diapositivas (js/office.js)
+ if(k[0]!='pdf'&&offType(f)){b.innerHTML='<p class=qvm>Cargando…</p>';try{const c=await offRead(f);if(qvState!==st)return;offView(c,b,t=>{$('#qvp').textContent=t});
+   b.prepend(Object.assign(document.createElement('p'),{className:'qvn',textContent:'Vista previa solo del texto: sin imágenes ni formato. Para verlo completo, usa “Guardar” y ábrelo con otra app.'}))}
+  catch(e){if(qvState===st)msg('No se pudo leer este archivo. Usa “Guardar” para abrirlo con otra app.')}return}
+ if(k[0]!='pdf')return msg(k[0]=='img'?'Este formato de foto no se puede mostrar aquí. Usa “Guardar” para abrirla con otra app.':/\.(doc|xls|ppt)$/i.test(f.name)?'Este es un formato antiguo de Office que no se puede leer aquí. Usa “Guardar” para abrirlo con otra app.':'Este tipo de archivo no tiene vista previa. Usa “Guardar” para abrirlo con otra app.');
  b.innerHTML='<p class=qvm>Cargando PDF…</p>';
  try{const doc=await pdfOpen(f.blob);if(qvState!==st)return doc.destroy();st.doc=doc;const n=doc.numPages,p1=(await doc.getPage(1)).getViewport({scale:1}),W=Math.min(b.clientWidth-16,900),dpr=Math.min(2,devicePixelRatio||1,1200/W);
   $('#qvp').textContent=n==1?'1 página':n+' páginas';b.innerHTML='';

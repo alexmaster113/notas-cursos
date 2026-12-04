@@ -2,6 +2,25 @@
 
 Todas las versiones de Notas de Cursos. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones `MAYOR.MENOR.PARCHE`. El número visible está en `js/core.js` (`VERSION`) y se muestra al final de Ajustes.
 
+## [2.8.0] - 2026-12-04
+### Agregado
+- **Vista previa de Word, Excel y PowerPoint** (y de sus equivalentes OpenDocument .odt, .ods y .odp, más CSV y TXT), leídos dentro del celular sin subir nada:
+  - **Miniatura**: la que trae el propio archivo (PowerPoint y OpenDocument casi siempre la guardan) o, si no trae, una dibujada con su contenido: la primera página de texto de un Word, las primeras celdas de un Excel o la primera diapositiva de un PowerPoint.
+  - **Vista rápida**: el Word como una página con sus títulos y viñetas; el Excel como tabla con una pestaña por hoja (hasta 200 filas y 26 columnas); el PowerPoint como tarjetas, una por diapositiva, con su título y su texto.
+  - Es solo el texto: sin imágenes ni formato, y la vista lo avisa. Para verlo completo, "Guardar" y abrirlo con otra app.
+- Los archivos de Office adjuntados antes se completan solos al abrir su sesión (miniaturas versión 3).
+- Los formatos viejos de Office (.doc, .xls, .ppt) no se pueden leer así: la vista lo explica y ofrece Guardar.
+
+### Técnico
+- `js/office.js`: lector de ZIP propio con `DecompressionStream` del navegador (sin librerías); el contenido del documento se muestra siempre como texto, nunca como HTML.
+- Títulos de Word reconocidos por el nombre real del estilo (Word en español) o, si el documento no usa estilos, por párrafos cortos todo en negrita. Las diapositivas sin cuadro de título usan su primera línea.
+
+### Seguridad (revisión ECC, probado con archivos hostiles)
+- Topes contra archivos maliciosos o enormes: 8 MB por archivo interno (2 MB por diapositiva) y 40 MB por documento, aunque el ZIP mienta sobre sus tamaños; espacios repetidos de OpenDocument limitados; XML con DOCTYPE o entidades rechazado; miniaturas incrustadas que dicen medir más de 25 megapíxeles se ignoran; hasta 3000 párrafos en la vista.
+- Un archivo de Office se marca como intentado antes de leerlo: si uno dañado colgara la app, no se reintenta en cada apertura de la sesión.
+- Los cuadros de texto de Word ya no salen repetidos; las hojas demasiado grandes lo avisan en vez de salir vacías; las rutas internas absolutas o con "../" se resuelven bien.
+- CSV: comillas dobles ("") y saltos de línea dentro de comillas; si no es UTF-8 se lee como ANSI de Windows (los CSV de Excel en español conservan las tildes).
+
 ## [2.7.0] - 2026-12-04
 ### Agregado
 - **Miniatura de los PDF**: la primera página, recortada desde arriba para que se vea el título, con la etiqueta roja "PDF". Los PDF adjuntados antes (también en la v2.6.0) se completan solos al abrir su sesión.
