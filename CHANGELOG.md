@@ -2,6 +2,23 @@
 
 Todas las versiones de Notas de Cursos. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones `MAYOR.MENOR.PARCHE`. El número visible está en `js/core.js` (`VERSION`) y se muestra al final de Ajustes.
 
+## [2.6.0] - 2026-12-04
+### Agregado
+- **Adjuntos en cuadrícula** de 2 columnas, ordenados por fecha y orden de subida.
+- **Miniaturas de fotos**: se crean una sola vez al adjuntar (máx. 320 px, unos pocos KB) y se guardan junto al archivo. Las fotos adjuntadas antes se completan solas la primera vez que se abre su sesión.
+- **Ícono de color según el tipo**: PDF rojo, Word azul, Excel verde, PowerPoint naranja, fotos sin miniatura (p. ej. HEIC) morado, ZIP marrón y el resto gris con su extensión.
+- **Renombrar y describir** cada archivo (lápiz): la extensión se conserva para que el celular sepa con qué abrirlo, y la descripción (hasta 120 caracteres) aparece en cursiva bajo el nombre.
+- Tamaño en KB o MB y fecha en cada tarjeta. Tocar la miniatura abre el archivo (fotos y PDF) o lo guarda en Descargas (el resto).
+
+### Cambiado
+- Las hojas que suben desde abajo aceptan varios campos (devuelven la lista de textos).
+
+### Corregido (revisión ECC)
+- Borrar o renombrar una foto mientras se creaban las miniaturas de fotos viejas ya no la resucita ni deshace el nombre nuevo (se relee el archivo antes de guardar y la generación se detiene si la vista cambia).
+- Una foto que no se puede leer (p. ej. HEIC) queda marcada y no se vuelve a intentar en cada apertura.
+- La extensión solo se reconoce si es real (letras y números, hasta 5): "Clase 3. Resumen" ya no toma ". Resumen" como extensión. El tipo por nombre ya no confunde, p. ej., "parar.mp3" con un ZIP.
+- Las direcciones temporales de las miniaturas se liberan al salir de Adjuntos.
+
 ## [2.5.0] - 2026-11-23
 ### Agregado
 - **Botón Aa** en la barra de abajo de la nota: seleccionas el texto, tocas Aa y se despliegan 3 filas de opciones que se quedan abiertas hasta volver a tocar Aa:
