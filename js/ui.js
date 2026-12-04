@@ -7,9 +7,10 @@ function sheet(html){return new Promise(ok=>{const ov=$('#ov'),sh=$('#sh'),bg=[$
  const kd=e=>{if(e.key=='Escape'){e.preventDefault();close(null)}else if(e.key=='Tab'){const f=[...sh.querySelectorAll('button,input')],a=f[0],z=f[f.length-1];
   if(e.shiftKey&&document.activeElement==a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement==z){e.preventDefault();a.focus()}}},
  pp=()=>close(null,true);
- const close=(v,fromBack)=>{if(done)return;done=true;removeEventListener('keydown',kd,true);onBack=null;if(!fromBack&&history.state&&history.state.sheet){skipPop++;history.back()}
+ const close=(v,fromBack)=>{if(done)return;done=true;removeEventListener('keydown',kd,true);onBack=prevBack;if(!fromBack&&history.state&&history.state.sheet){skipPop++;history.back()}
   bg.forEach(e=>e.inert=false);ov.classList.remove('on');sh.classList.remove('on');shT=setTimeout(()=>{ov.hidden=sh.hidden=true},220);ov.onclick=null;prev&&prev.focus&&prev.focus();ok(v)};
- addEventListener('keydown',kd,true);onBack=pp;
+ // Si había otra capa con Atrás (p. ej. la vista rápida), vuelve a ser la activa al cerrar esta hoja
+ const prevBack=onBack;addEventListener('keydown',kd,true);onBack=pp;
  ov.onclick=()=>close(null);// Con un campo devuelve su texto; con varios, la lista de textos
  const vals=()=>{const a=[...sh.querySelectorAll('input')].map(i=>i.value);return a.length>1?a:a[0]};
  sh.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>close(b.dataset.v=='val'?vals():b.dataset.v=='1'));

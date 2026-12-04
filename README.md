@@ -8,6 +8,7 @@ App web instalable (PWA) para tomar notas de clase en el celular: una nota por s
 ## Estructura
 - `index.html`, `css/app.css` y `js/` (scripts clásicos que comparten variables globales, cargados en orden): `core` (estado y navegación), `ui` (hojas y avisos), `hoy`, `notas`, `tareas`, `ajustes`, `adjuntos`, `sync` (Supabase y avisos), `app` (arranque).
 - `sw.js`: funciona sin internet y recibe los avisos.
+- `lib/pdfjs/`: [pdf.js](https://github.com/mozilla/pdf.js) 4.10.38 de Mozilla (Apache-2.0, ver su `LICENSE`), para las miniaturas y la vista de los PDF adjuntos. Sacado del paquete `pdfjs-dist` de npm.
 - `supabase/schema.sql` y `supabase/functions/push/`: base de datos y función de avisos.
 
 ## Publicar una versión

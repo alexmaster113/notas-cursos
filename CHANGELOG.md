@@ -2,6 +2,23 @@
 
 Todas las versiones de Notas de Cursos. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones `MAYOR.MENOR.PARCHE`. El número visible está en `js/core.js` (`VERSION`) y se muestra al final de Ajustes.
 
+## [2.7.0] - 2026-12-04
+### Agregado
+- **Miniatura de los PDF**: la primera página, recortada desde arriba para que se vea el título, con la etiqueta roja "PDF". Los PDF adjuntados antes (también en la v2.6.0) se completan solos al abrir su sesión.
+- **Vista rápida** al tocar un adjunto, a pantalla completa y dentro de la app:
+  - Fotos completas.
+  - PDF con todas sus páginas para recorrer (se dibujan al acercarse y se liberan al alejarse, para no llenar la memoria del celular) y el número de páginas arriba.
+  - Otros tipos: su ficha (tipo, tamaño, fecha y descripción); la vista previa de Word, Excel y PowerPoint llega en la v2.8.0.
+  - Botones Guardar, Abrir afuera (fotos y PDF) y Eliminar (con Deshacer). Se cierra con ✕ o con el botón Atrás del celular.
+- **pdf.js 4.10.38** de Mozilla (licencia Apache-2.0) dentro de la app en `lib/pdfjs/`, sin depender de otras páginas; se carga solo cuando hay un PDF y nunca ejecuta código del PDF. Se guarda con la app para funcionar sin internet.
+
+### Corregido (revisión ECC)
+- Al recorrer rápido un PDF largo, una página que salía de la pantalla mientras se dibujaba podía quedar con alto cero y hacer saltar el scroll; ahora se cancela su dibujo.
+- Si pdf.js no carga (p. ej. sin internet la primera vez), el PDF queda pendiente y su miniatura se crea después, en vez de quedarse sin ella para siempre.
+- Menos memoria en el celular: menos páginas dibujadas a la vez y ancho máximo de 1200 px por página.
+- Un doble toque ya no abre dos vistas; si una hoja se abre encima de la vista, Atrás cierra primero la hoja y luego la vista; Escape la cierra con teclado.
+- "Abrir afuera" y "Guardar" liberan su dirección temporal al minuto.
+
 ## [2.6.0] - 2026-12-04
 ### Agregado
 - **Adjuntos en cuadrícula** de 2 columnas, ordenados por fecha y orden de subida.

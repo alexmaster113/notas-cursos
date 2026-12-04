@@ -1,5 +1,5 @@
 // Configuración, estado guardado, utilidades de fechas y navegación entre pantallas
-const VERSION='2.6.0',SB='https://yxvdpqzpiqkkcucdyywt.supabase.co',KEY='sb_publishable_mHsaAjfGkjz3hjptYCbLBA_z2ZD3y7o',LS='nc1',$=s=>document.querySelector(s);
+const VERSION='2.7.0',SB='https://yxvdpqzpiqkkcucdyywt.supabase.co',KEY='sb_publishable_mHsaAjfGkjz3hjptYCbLBA_z2ZD3y7o',LS='nc1',$=s=>document.querySelector(s);
 let S=JSON.parse(localStorage.getItem(LS)||'null')||{courses:[],sessions:[],sync:'1970-01-01T00:00:00Z',auth:null},V='',cur=null,q='',tm,sy;
 S.tasks=S.tasks||[];S.cycles=S.cycles||[];
 if(S.sb!==SB){S.sb=SB;S.sync='1970-01-01T00:00:00Z';S.auth=null;[S.cycles,S.courses,S.sessions,S.tasks].forEach(a=>a.forEach(x=>x._d=1))}
@@ -15,7 +15,7 @@ function gen(){S.courses.forEach(c=>{if(c.deleted||c.cycle_id)return;const all=S
 // Deshacer un borrado buscando por id: la sincronización puede haber reemplazado los objetos
 function undel(T,ids){S[T].forEach(x=>{if(ids.includes(x.id)){x.deleted=false;x._d=1}});save();sched();render()}
 let ACY=null;const cur0=()=>live(S.courses).filter(c=>!c.cycle_id),ccy=()=>live(S.courses).filter(c=>ACY?c.cycle_id==ACY:!c.cycle_id);
-function go(v,x){if(tm){clearTimeout(tm);tm=0;save();sched()}if(V=='adj'&&v!='adj')relAdj();V=v;cur=x;const m=$('#m');m.scrollTop=0;m.classList.remove('fx');void m.offsetWidth;m.classList.add('fx');render()}
+function go(v,x){if(tm){clearTimeout(tm);tm=0;save();sched()}if(qvState)qvClose();if(V=='adj'&&v!='adj')relAdj();V=v;cur=x;const m=$('#m');m.scrollTop=0;m.classList.remove('fx');void m.offsetWidth;m.classList.add('fx');render()}
 function home(){const t=today(),cs=cur0().filter(c=>c.days.includes(wd(t)));if(!cs.length)return go('tareas');if(cs.length==1)return openToday(cs[0].id);go('pick',cs.map(c=>c.id))}
 function sesHoy(id){const l=live(S.sessions).filter(s=>s.course_id==id).sort((a,b)=>b.number-a.number);return l.find(s=>s.date==today())||l[0]}
 function openToday(id){const s=sesHoy(id);s?go('ed',s.id):go('notas')}
