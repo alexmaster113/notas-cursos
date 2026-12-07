@@ -2,6 +2,25 @@
 
 Todas las versiones de Notas de Cursos. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones `MAYOR.MENOR.PARCHE`. El número visible está en `js/core.js` (`VERSION`) y se muestra al final de Ajustes.
 
+## [2.9.0] - 2026-12-07
+### Agregado
+- **Copia completa (.zip)** en Ajustes → Respaldo: descarga `notas-respaldo-AAAA-MM-DD.zip` con `datos.json` (cursos, notas, tareas y ciclos) y una carpeta `adjuntos/` con todos los archivos tal cual, ordenados por curso y sesión (`adjuntos/ODS/Sesión 14/pizarra.jpg`), más `adjuntos/lista.json` con a qué sesión pertenece cada uno, su nombre y descripción. Es un .zip normal que se abre en cualquier PC.
+- **Importar copia** acepta el .zip completo y los .json de antes. Muestra qué trae y pide confirmar: las notas y tareas se reemplazan, y los adjuntos se suman a los que ya hay, sin duplicar. Las miniaturas se vuelven a crear solas.
+- **Medidor de espacio** en Ajustes: cuántos adjuntos hay y cuánto pesan, cuánto espacio usa la app en el celular, si está protegida contra el borrado automático (con botón para activarlo) y cuándo fue el último respaldo completo.
+- **Recordatorio**: si hay adjuntos y pasó más de un mes sin copia completa (o nunca se hizo), Ajustes lo avisa.
+
+### Técnico
+- `js/respaldo.js`: escritor de ZIP propio (CRC-32, nombres en UTF-8, archivos sin recomprimir y JSON comprimido con `CompressionStream`), sin librerías. Validado con `zipfile` de Python: CRC correcto y contenido idéntico al original.
+- Los tamaños de más de 1 GB se muestran en GB.
+
+### Seguridad y datos (revisión ECC, probado con copias dañadas y manipuladas)
+- Importar **reemplaza de verdad**: lo que no viene en la copia se marca borrado (va a la Papelera y se borra también en la nube), en vez de quedar como fila fantasma en Supabase. Vale también para los .json.
+- Cada adjunto se comprueba con su CRC al importar: un archivo dañado (p. ej. descarga a medias) no se guarda y se avisa.
+- Una copia manipulada no puede repetir un mismo archivo miles de veces ni llenar el celular: cada archivo cuenta una vez, solo de sesiones que vienen en la copia, con presupuesto según el espacio libre y aviso previo si no alcanza.
+- Mientras se arma o se importa una copia, la app queda bloqueada (no se escribe en notas que se van a reemplazar) y una segunda copia avisa que ya hay una en curso.
+- Antes de exportar se comprueba el límite (5000 archivos y 1,5 GB) para no trabajar minutos y fallar al final; al terminar, un aviso recuerda guardar el .zip fuera del celular.
+- El lector de ZIP rechaza directorios centrales enormes o fuera del archivo, y los datos importados exigen texto donde corresponde (un array con forma de fecha ya no rompe la vista de adjuntos).
+
 ## [2.8.0] - 2026-12-04
 ### Agregado
 - **Vista previa de Word, Excel y PowerPoint** (y de sus equivalentes OpenDocument .odt, .ods y .odp, más CSV y TXT), leídos dentro del celular sin subir nada:

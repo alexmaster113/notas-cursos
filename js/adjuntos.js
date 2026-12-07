@@ -9,7 +9,7 @@ async function comp(f){if(!/^image\/(jpeg|png|webp)/.test(f.type))return f;try{c
 const KINDS=[['pdf','PDF',/pdf$/,/\.pdf$/],['doc','Word',/msword|wordprocessingml|opendocument\.text|rtf/,/\.(docx?|odt|rtf)$/],['xls','Excel',/ms-excel|spreadsheetml|opendocument\.spreadsheet|csv/,/\.(xlsx?|ods|csv)$/],
  ['ppt','PPT',/ms-powerpoint|presentationml|opendocument\.presentation/,/\.(pptx?|odp)$/],['img','Foto',/^image\//,/\.(jpe?g|png|webp|gif|heic|heif|bmp)$/],['txt','Texto',/^text\//,/\.(txt|md)$/],['zip','ZIP',/zip|rar|7z/,/\.(zip|rar|7z)$/]];
 const kind=f=>{const n=(f.name||'').toLowerCase();for(const k of KINDS)if(f.type?k[2].test(f.type):k[3].test(n))return k;for(const k of KINDS)if(k[3].test(n))return k;return['otro',(ext(f.name).slice(1,5)||'ARCH').toUpperCase()]};
-const fsz=b=>b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1)+' MB',ext=n=>{const m=/(\.[a-z0-9]{1,5})$/i.exec(n||'');return m?m[1]:''};
+const fsz=b=>b<1048576?Math.max(1,Math.round(b/1024))+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(1)+' GB',ext=n=>{const m=/(\.[a-z0-9]{1,5})$/i.exec(n||'');return m?m[1]:''};
 // Miniatura de fotos: se crea una sola vez (máx. 320 px) y se guarda junto al archivo, así la lista abre rápido
 // Si la foto no se puede leer (p. ej. HEIC) devuelve false, que se guarda para no reintentar en cada apertura
 async function mkThumb(b){let i;try{i=await createImageBitmap(b);const k=Math.min(1,320/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);

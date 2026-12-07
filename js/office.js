@@ -5,16 +5,16 @@
 // --- ZIP: directorio central y descompresión de una entrada (con tope de tamaño contra "bombas zip") ---
 async function zipOpen(b){const tail=new Uint8Array(await b.slice(Math.max(0,b.size-66000)).arrayBuffer()),dv=new DataView(tail.buffer);let e=-1;
  for(let i=tail.length-22;i>=0;i--)if(dv.getUint32(i,true)==0x06054b50){e=i;break}if(e<0)throw new Error('no es zip');
- const n=dv.getUint16(e+10,true),cdSize=dv.getUint32(e+12,true),cdOff=dv.getUint32(e+16,true),cd=new DataView(await b.slice(cdOff,cdOff+cdSize).arrayBuffer()),td=new TextDecoder(),M=new Map();
+ const n=dv.getUint16(e+10,true),cdSize=dv.getUint32(e+12,true),cdOff=dv.getUint32(e+16,true);if(cdSize>2e7||cdOff+cdSize>b.size)throw new Error('zip dañado');const cd=new DataView(await b.slice(cdOff,cdOff+cdSize).arrayBuffer()),td=new TextDecoder(),M=new Map();
  for(let p=0,i=0;i<n&&p+46<=cd.byteLength&&cd.getUint32(p,true)==0x02014b50;i++){const nl=cd.getUint16(p+28,true),xl=cd.getUint16(p+30,true),cl=cd.getUint16(p+32,true);
-  M.set(td.decode(new Uint8Array(cd.buffer,p+46,nl)),{m:cd.getUint16(p+10,true),cs:cd.getUint32(p+20,true),us:cd.getUint32(p+24,true),off:cd.getUint32(p+42,true)});p+=46+nl+xl+cl}
+  M.set(td.decode(new Uint8Array(cd.buffer,p+46,nl)),{m:cd.getUint16(p+10,true),crc:cd.getUint32(p+16,true),cs:cd.getUint32(p+20,true),us:cd.getUint32(p+24,true),off:cd.getUint32(p+42,true)});p+=46+nl+xl+cl}
  return{b,M}}
 // max = tope de cada archivo interno; z.used = presupuesto total por documento (40 MB), aunque el ZIP mienta sobre los tamaños
 const ZBUDGET=4e7;
-async function zipGet(z,name,max=8e6){const e=z.M.get(name);z.used=z.used||0;if(!e||e.us>max||z.used>ZBUDGET)return null;const h=new DataView(await z.b.slice(e.off,e.off+30).arrayBuffer());
+async function zipGet(z,name,max=8e6){const e=z.M.get(name);z.used=z.used||0;const BUD=z.budget||ZBUDGET;if(!e||e.us>max||z.used>BUD)return null;const h=new DataView(await z.b.slice(e.off,e.off+30).arrayBuffer());
  if(h.getUint32(0,true)!=0x04034b50)return null;const st=e.off+30+h.getUint16(26,true)+h.getUint16(28,true),raw=z.b.slice(st,st+e.cs);
  if(e.m==0){if(e.cs>max)return null;z.used+=e.cs;return raw}if(e.m!=8)return null;const r=raw.stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(),parts=[];let tot=0;
- for(;;){const{done,value}=await r.read();if(done)break;tot+=value.length;if(tot>max||z.used+tot>ZBUDGET){r.cancel();return null}parts.push(value)}z.used+=tot;return new Blob(parts)}
+ for(;;){const{done,value}=await r.read();if(done)break;tot+=value.length;if(tot>max||z.used+tot>BUD){r.cancel();return null}parts.push(value)}z.used+=tot;return new Blob(parts)}
 // El XML de Office nunca trae DOCTYPE: si aparece, se descarta (evita entidades que se multiplican)
 const zipXml=async(z,n,max)=>{const b=await zipGet(z,n,max);if(!b)return null;const t=await b.text();if(/<!DOCTYPE|<!ENTITY/i.test(t.slice(0,4096)))return null;
  const d=new DOMParser().parseFromString(t,'application/xml');return d.getElementsByTagName('parsererror').length?null:d};
