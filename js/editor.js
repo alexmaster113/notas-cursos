@@ -23,28 +23,57 @@ const filled=s=>plain(s.content).trim()!='';
 
 // Acciones del editor. Los botones usan onpointerdown con preventDefault para no quitar el foco ni la selección.
 const edEl=()=>$('#tx');
-function edCmd(c,v){const x=edEl();if(!x)return;x.focus();document.execCommand(c,false,v??null);edSync()}
+// quiet(): el 'input' que dispara execCommand no se cuenta como escritura; el paso de formato lo marca edSync(true)
+function edCmd(c,v){const x=edEl();if(!x)return;x.focus();quiet(()=>document.execCommand(c,false,v??null));edSync(true)}
 const ind=()=>edCmd('indent'),outd=()=>edCmd('outdent'),bul=()=>edCmd('insertUnorderedList');
 // Casilla ☐ al inicio de la línea donde está el cursor
 function chk(){const x=edEl();x.focus();const sel=getSelection();if(!sel.rangeCount)return;let n=sel.anchorNode;
  while(n&&n!=x&&!(n.nodeType==1&&/^(P|DIV|H2|H3|LI)$/.test(n.tagName)))n=n.parentNode;
- if(!n||n==x){document.execCommand('insertText',false,'☐ ');return edSync()}
- const r=document.createRange();r.setStart(n,0);r.collapse(true);sel.removeAllRanges();sel.addRange(r);document.execCommand('insertText',false,'☐ ');edSync()}
+ if(!n||n==x){quiet(()=>document.execCommand('insertText',false,'☐ '));return edSync(true)}
+ const r=document.createRange();r.setStart(n,0);r.collapse(true);sel.removeAllRanges();sel.addRange(r);quiet(()=>document.execCommand('insertText',false,'☐ '));edSync(true)}
 // Si el editor queda vacío o con texto suelto, se envuelve en un párrafo para que tenga renglones
 function edFix(x){if(!x.firstChild||x.innerHTML=='<br>'){x.innerHTML='<p><br></p>';const r=document.createRange();r.setStart(x.firstChild,0);getSelection().removeAllRanges();getSelection().addRange(r)}
  else if([...x.childNodes].some(n=>n.nodeType==3&&n.data.trim()))document.execCommand('formatBlock',false,'p')}
+// HTML tal como se guarda: Chrome mete listas dentro de párrafos (<p><ul>), que al reabrir se partirían en líneas vacías; ese <p> pasa a <div>
+const edSer=x=>{const c=x.cloneNode(true);c.querySelectorAll('p:has(ul,ol,blockquote,p,div,h2,h3)').forEach(p=>{const d=document.createElement('div');d.append(...p.childNodes);p.replaceWith(d)});return c.innerHTML};
+function edSave(x){const h=edSer(x);typ(HM+h);return h}
+// force: un cambio de formato es siempre un paso propio del historial; lo que se escribe se agrupa (ver histPush).
 // El navegador agrega estilos en línea (p. ej. margin en la sangría); se quitan para que mande la hoja de estilos
-// Chrome mete listas dentro de párrafos (<p><ul>), que al reabrir se partirían en líneas vacías: al guardar, ese <p> pasa a <div>
-function edSync(){const x=edEl();if(!x)return;edFix(x);x.querySelectorAll('[style]').forEach(e=>e.removeAttribute('style'));
- const c=x.cloneNode(true);c.querySelectorAll('p:has(ul,ol,blockquote,p,div,h2,h3)').forEach(p=>{const d=document.createElement('div');d.append(...p.childNodes);p.replaceWith(d)});typ(HM+c.innerHTML)}
+function edSync(force){const x=edEl();if(!x)return;edFix(x);x.querySelectorAll('[style]').forEach(e=>e.removeAttribute('style'));histPush(edSave(x),force)}
+
+// v2.10.0 — Deshacer y rehacer propios: el historial del navegador se pierde con los cambios que la app hace al aplicar formato.
+// Cada paso es el HTML de la nota tal como se guarda. Hasta 100 pasos por nota, mientras está abierta.
+let hist={stack:[],i:-1,t:0};
+// Si la posición cae justo entre dos textos (p. ej. tras un Enter), el cursor va al inicio del siguiente, no al final del anterior
+function setCaret(x,n){const s=getSelection(),r=document.createRange(),w=document.createTreeWalker(x,NodeFilter.SHOW_TEXT);let t,last=null;
+ while(t=w.nextNode()){last=t;if(n<t.data.length){r.setStart(t,n);r.collapse(true);s.removeAllRanges();s.addRange(r);return}n-=t.data.length}
+ if(last&&n==0){r.setStart(last,last.data.length);r.collapse(true)}else{r.selectNodeContents(last?last.parentNode:x);r.collapse(false)}s.removeAllRanges();s.addRange(r)}
+const histTxt=h=>new DOMParser().parseFromString('<body>'+h,'text/html').body.textContent;
+function histInit(x){hist={stack:[edSer(x)],i:0,t:0};histBtns()}
+// Lo escrito seguido (sin pausas de más de 1 s) es un solo paso: deshacer no borra letra por letra
+function histPush(h,force){const now=Date.now();if(hist.stack[hist.i]==null||hist.stack[hist.i]==h)return;
+ if(!force&&!hist.f&&now-hist.t<1000&&hist.i>0&&hist.i==hist.stack.length-1)hist.stack[hist.i]=h;
+ else{hist.stack=hist.stack.slice(0,hist.i+1);hist.stack.push(h);if(hist.stack.length>100)hist.stack.shift();hist.i=hist.stack.length-1}
+ hist.t=now;hist.f=!!force;histBtns()}
+// El cursor va a donde está el cambio: comparando el texto de antes y después, al inicio de lo deshecho o al final de lo rehecho
+function histGo(d){const x=edEl(),j=hist.i+d;if(!x||j<0||j>=hist.stack.length)return;
+ const a=histTxt(hist.stack[hist.i]),b=histTxt(hist.stack[j]);let p=0,q=0;while(p<a.length&&p<b.length&&a[p]==b[p])p++;while(q<a.length-p&&q<b.length-p&&a[a.length-1-q]==b[b.length-1-q])q++;
+ hist.i=j;x.innerHTML=hist.stack[j];x.focus();setCaret(x,d<0?p:b.length-q);hist.t=0;hist.f=true;edSave(x);histBtns();if($('#fmt')&&!$('#fmt').hidden)fmtState()}
+const hUndo=()=>histGo(-1),hRedo=()=>histGo(1);
+function histBtns(){const u=$('#hu'),r=$('#hr');if(u)u.disabled=hist.i<=0;if(r)r.disabled=hist.i>=hist.stack.length-1}
 function edInit(x){try{document.execCommand('defaultParagraphSeparator',false,'p')}catch(e){}
  x.addEventListener('input',()=>{if(!busy)edSync()});
  // Pegar: solo formato permitido; nada de estilos ni código de otras páginas
  x.addEventListener('paste',e=>{e.preventDefault();const d=e.clipboardData,h=d.getData('text/html');
-  const c=h&&clean(h);if(c&&plain(c).trim())document.execCommand('insertHTML',false,c);else document.execCommand('insertText',false,d.getData('text/plain'));edSync()});
+  const c=h&&clean(h);quiet(()=>c&&plain(c).trim()?document.execCommand('insertHTML',false,c):document.execCommand('insertText',false,d.getData('text/plain')));edSync(true)});
  x.addEventListener('drop',e=>e.preventDefault());
  // Tab con teclado físico (PC): sangría
- x.addEventListener('keydown',e=>{if(e.key=='Tab'){e.preventDefault();e.shiftKey?outd():ind()}})}
+ x.addEventListener('keydown',e=>{if(e.key=='Tab'){e.preventDefault();e.shiftKey?outd():ind()}
+  // Ctrl+Z / Ctrl+Y (o Ctrl+Mayús+Z) usan el mismo historial que los botones
+  else if((e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key)){e.preventDefault();e.key.toLowerCase()=='y'||e.shiftKey?hRedo():hUndo()}});
+ // Deshacer del menú o del teclado de Android: también va al historial propio
+ x.addEventListener('beforeinput',e=>{if(e.inputType=='historyUndo'||e.inputType=='historyRedo'){e.preventDefault();e.inputType=='historyUndo'?hUndo():hRedo()}});
+ histInit(x)}
 
 // v2.5.0 — botón Aa: tamaños, negrita y sombreado sobre el texto seleccionado.
 // Se recuerda la última selección dentro de la nota porque en Android tocar un botón puede quitarla.
@@ -54,7 +83,7 @@ document.addEventListener('selectionchange',()=>{const x=edEl(),s=getSelection()
  // Si la nota no tiene el foco (se tocó un botón), no se pisa la selección que había
  if(x.contains(r.commonAncestorContainer)&&(document.activeElement==x||!r.collapsed)){lastR=r.cloneRange();fmtState()}});
 // Tocar la barra de abajo o la de formato no debe quitarle el foco ni la selección a la nota
-document.addEventListener('mousedown',e=>{if(e.target.closest('.tools,.fmt'))e.preventDefault()});
+document.addEventListener('mousedown',e=>{if(e.target.closest('.tools,.fmt,.hb'))e.preventDefault()});
 // Manda la selección actual si está en la nota; la recordada solo se usa si la actual se perdió (cursor sin selección)
 function keepSel(){const x=edEl(),s=getSelection(),cur=s.rangeCount?s.getRangeAt(0).cloneRange():null,inX=cur&&x.contains(cur.commonAncestorContainer),
  r=inX&&(!cur.collapsed||!lastR||lastR.collapsed)?cur:lastR;x.focus();if(r&&x.contains(r.commonAncestorContainer)){s.removeAllRanges();s.addRange(r);lastR=r.cloneRange()}}
@@ -67,8 +96,8 @@ function selBlocks(){const x=edEl(),s=getSelection();if(!x||!s.rangeCount)return
  if(!b.length){let n=r.startContainer;while(n&&n!=x&&!(n.nodeType==1&&/^(P|DIV|H2|H3|LI)$/.test(n.tagName)))n=n.parentNode;if(n&&n!=x)b.push(n)}return b}
 // El tamaño se aplica a la línea completa, así los renglones siguen alineados
 const quiet=f=>{busy=true;try{f()}finally{busy=false}};
-function fSize(t){keepSel();quiet(()=>document.execCommand('formatBlock',false,t=='pq'?'p':t));selBlocks().forEach(e=>e.classList.toggle('pq',t=='pq'));edSync();fmtState()}
-function fInl(c){keepSel();quiet(()=>{document.execCommand('styleWithCSS',false,false);document.execCommand(c)});edSync();fmtState()}
+function fSize(t){keepSel();quiet(()=>document.execCommand('formatBlock',false,t=='pq'?'p':t));selBlocks().forEach(e=>e.classList.toggle('pq',t=='pq'));edSync(true);fmtState()}
+function fInl(c){keepSel();quiet(()=>{document.execCommand('styleWithCSS',false,false);document.execCommand(c)});edSync(true);fmtState()}
 // Sombreado: Chrome lo pone como estilo en línea; se cambia por <mark class> (los estilos en línea no se guardan)
 function fHl(c){keepSel();const x=edEl(),s=getSelection();if(!s.rangeCount||s.isCollapsed)return toast('Primero selecciona el texto que quieres sombrear');
  if(c){quiet(()=>{document.execCommand('styleWithCSS',false,true);document.execCommand('hiliteColor',false,HL[c]);document.execCommand('styleWithCSS',false,false)});
@@ -77,7 +106,7 @@ function fHl(c){keepSel();const x=edEl(),s=getSelection();if(!s.rangeCount||s.is
    el.tagName=='SPAN'?el.replaceWith(m):el.append(m);ms.push(m)});
   if(ms.length){const r=document.createRange();r.setStartBefore(ms[0]);r.setEndAfter(ms[ms.length-1]);s.removeAllRanges();s.addRange(r)}}
  else{const r=s.getRangeAt(0);x.querySelectorAll('mark').forEach(m=>{if(hits(r,m))m.replaceWith(...m.childNodes)})}
- edSync();fmtState()}
+ edSync(true);fmtState()}
 function fClear(){keepSel();const x=edEl(),s=getSelection();quiet(()=>document.execCommand('removeFormat'));
  if(s.rangeCount){const r=s.getRangeAt(0);x.querySelectorAll('mark').forEach(m=>{if(hits(r,m))m.replaceWith(...m.childNodes)})}fSize('p')}
 // Botones marcados según el formato donde está el cursor (para saber qué está aplicado)

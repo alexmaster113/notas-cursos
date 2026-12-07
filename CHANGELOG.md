@@ -2,6 +2,18 @@
 
 Todas las versiones de Notas de Cursos. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones `MAYOR.MENOR.PARCHE`. El número visible está en `js/core.js` (`VERSION`) y se muestra al final de Ajustes.
 
+## [2.10.0] - 2026-12-07
+### Agregado
+- **Deshacer ↶ y Rehacer ↷** en la cabecera de cada nota, junto a la papelera. Se apagan cuando no hay nada que deshacer o rehacer.
+  - Lo que escribes seguido cuenta como un solo paso (una pausa de más de 1 segundo empieza otro), así deshacer no borra letra por letra.
+  - Cada cambio de formato (tamaño, negrita, sombreado, sangría, viñetas, casilla, pegar) es un paso propio.
+  - El cursor queda donde empieza lo deshecho (o donde termina lo rehecho), y la nota se guarda después de cada deshacer o rehacer.
+  - En la PC funcionan también Ctrl+Z y Ctrl+Y (o Ctrl+Mayús+Z); el deshacer del teclado de Android o del menú usa el mismo historial.
+  - El historial es de la nota abierta (hasta 100 pasos) y empieza de cero al abrir otra.
+
+### Técnico
+- Historial propio en `js/editor.js` en vez del del navegador, que se pierde con los cambios que la app hace al aplicar formato.
+
 ## [2.9.0] - 2026-12-07
 ### Agregado
 - **Copia completa (.zip)** en Ajustes → Respaldo: descarga `notas-respaldo-AAAA-MM-DD.zip` con `datos.json` (cursos, notas, tareas y ciclos) y una carpeta `adjuntos/` con todos los archivos tal cual, ordenados por curso y sesión (`adjuntos/ODS/Sesión 14/pizarra.jpg`), más `adjuntos/lista.json` con a qué sesión pertenece cada uno, su nombre y descripción. Es un .zip normal que se abre en cualquier PC.

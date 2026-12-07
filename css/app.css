@@ -160,3 +160,7 @@ input[type=color]{height:48px;padding:4px}
 .at.k-ppt img{object-fit:contain;background:#fff7ed}
 /* Aviso de respaldo pendiente en Ajustes */
 .note.warn{border-color:color-mix(in srgb,var(--warn) 55%,var(--bd));background:color-mix(in srgb,var(--warn) 10%,var(--cd))}.note.warn>.i{color:var(--warn-t)}
+
+/* Deshacer / rehacer: apagados cuando no hay a dónde ir */
+.ic:disabled{opacity:.3;cursor:default}.ic:disabled:active{transform:none;background:0}
+.edh:has(.hb){gap:2px}.edh .hb{width:38px}
