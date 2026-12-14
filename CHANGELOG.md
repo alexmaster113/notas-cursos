@@ -2,6 +2,15 @@
 
 Todas las versiones de Notas de Cursos. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones `MAYOR.MENOR.PARCHE`. El número visible está en `js/core.js` (`VERSION`) y se muestra al final de Ajustes.
 
+## [2.11.0] - 2026-12-14
+### Agregado
+- **Archivar este curso** (Ajustes → editar curso): archiva un solo curso, con sus notas, tareas y adjuntos, sin cerrar el ciclo. Pensado para cursos cortos, como uno de verano.
+  - Va a **Cursos sueltos**, una carpeta que se crea la primera vez y sale en Ajustes → Ciclos aparte de los ciclos. También se puede guardar dentro de un ciclo ya archivado.
+  - Deja de crear sesiones y sus tareas salen de la lista. Se puede deshacer justo después.
+  - "Cursos sueltos" queda reservado: un ciclo nuevo no puede llamarse así.
+- **Solo lectura en lo archivado**: las notas de ciclos archivados y de cursos sueltos se abren sin teclado, sin formato, sin deshacer ni papelera, y con la fecha bloqueada. Sus adjuntos se pueden ver y guardar, pero no agregar, renombrar ni eliminar.
+  - Un aviso arriba de la nota dice "Solo lectura · nombre del ciclo" y trae el botón **Editar**, que desbloquea solo esa nota. **Listo** la vuelve a bloquear, y salir de la nota también.
+
 ## [2.10.0] - 2026-12-07
 ### Agregado
 - **Deshacer ↶ y Rehacer ↷** en la cabecera de cada nota, junto a la papelera. Se apagan cuando no hay nada que deshacer o rehacer.
